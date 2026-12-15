@@ -3,6 +3,7 @@ import type { Show } from '../types/show.ts'
 const SHOWS_URL = 'https://api.tvmaze.com/shows?page=0'
 // The API has no page size parameter, so the list is cut on the client.
 const SHOWS_LIMIT = 20
+const SEARCH_URL = 'https://api.tvmaze.com/search/shows'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -51,11 +52,12 @@ function countInvalidFields(raw: Record<string, unknown>, show: Show): number {
     .length
 }
 
-export async function fetchShows(
+async function fetchArray(
+  url: string,
   signal: AbortSignal,
-  cache: RequestCache = 'default',
-): Promise<Show[]> {
-  const response = await fetch(SHOWS_URL, { signal, cache })
+  cache: RequestCache,
+): Promise<unknown[]> {
+  const response = await fetch(url, { signal, cache })
 
   if (!response.ok) {
     throw new Error(`TVmaze request failed with status ${response.status}`)
@@ -66,11 +68,15 @@ export async function fetchShows(
     throw new Error('TVmaze response is not an array')
   }
 
+  return data
+}
+
+function parseShows(data: unknown[]): Show[] {
   const shows: Show[] = []
   let invalidFields = 0
   for (const item of data) {
     const show = parseShow(item)
-    if (!show) continue
+    if (!show || !isRecord(item)) continue
     shows.push(show)
     invalidFields += countInvalidFields(item, show)
   }
@@ -87,5 +93,24 @@ export async function fetchShows(
     throw new Error('TVmaze response has no valid shows')
   }
 
-  return shows.slice(0, SHOWS_LIMIT)
+  return shows
+}
+
+export async function fetchShows(
+  signal: AbortSignal,
+  cache: RequestCache = 'default',
+): Promise<Show[]> {
+  const data = await fetchArray(SHOWS_URL, signal, cache)
+  return parseShows(data).slice(0, SHOWS_LIMIT)
+}
+
+export async function searchShows(
+  query: string,
+  signal: AbortSignal,
+  cache: RequestCache = 'default',
+): Promise<Show[]> {
+  const url = `${SEARCH_URL}?q=${encodeURIComponent(query)}`
+  const data = await fetchArray(url, signal, cache)
+  // Search results wrap each show: { score, show }.
+  return parseShows(data.map((item) => (isRecord(item) ? item.show : item)))
 }

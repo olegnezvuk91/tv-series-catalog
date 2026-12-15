@@ -1,6 +1,7 @@
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { fetchShows } from './api/shows.ts'
+import { fetchShows, searchShows } from './api/shows.ts'
+import { SearchField } from './components/SearchField.tsx'
 import { ShowCard } from './components/ShowCard.tsx'
 import type { Show } from './types/show.ts'
 
@@ -9,9 +10,30 @@ type CatalogState =
   | { status: 'error' }
   | { status: 'success'; shows: Show[] }
 
+interface SearchRequest {
+  /** Unique for each query change and retry, because a query can repeat. */
+  id: number
+  query: string
+  cache: RequestCache
+}
+
+interface SearchResult {
+  requestId: number
+  state: CatalogState
+}
+
+const SEARCH_DEBOUNCE_MS = 300
+
 function App() {
-  const [state, setState] = useState<CatalogState>({ status: 'loading' })
+  const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [searchText, setSearchText] = useState('')
+  const [request, setRequest] = useState<SearchRequest>({
+    id: 0,
+    query: '',
+    cache: 'default',
+  })
+  const [result, setResult] = useState<SearchResult | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -19,24 +41,71 @@ function App() {
     // A retry must not read the same bad response from the browser cache.
     fetchShows(controller.signal, attempt > 0 ? 'reload' : 'default')
       .then((shows) => {
-        if (!controller.signal.aborted) setState({ status: 'success', shows })
+        if (!controller.signal.aborted) setCatalog({ status: 'success', shows })
       })
       .catch(() => {
-        if (!controller.signal.aborted) setState({ status: 'error' })
+        if (!controller.signal.aborted) setCatalog({ status: 'error' })
       })
 
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    const { id, query, cache } = request
+    if (query === '') return
+
+    const controller = new AbortController()
+
+    function finish(state: CatalogState) {
+      if (!controller.signal.aborted) setResult({ requestId: id, state })
+    }
+
+    const timer = setTimeout(() => {
+      searchShows(query, controller.signal, cache)
+        .then((shows) => finish({ status: 'success', shows }))
+        .catch(() => finish({ status: 'error' }))
+    }, SEARCH_DEBOUNCE_MS)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [request])
+
+  function handleSearchChange(text: string) {
+    const query = text.trim()
+    setSearchText(text)
+    setRequest((current) =>
+      current.query === query
+        ? current
+        : { id: current.id + 1, query, cache: 'default' },
+    )
+  }
+
   function handleRetry() {
-    setState({ status: 'loading' })
+    if (isSearching) {
+      setRequest((current) => ({
+        ...current,
+        id: current.id + 1,
+        cache: 'reload',
+      }))
+      return
+    }
+
+    setCatalog({ status: 'loading' })
     setAttempt((current) => current + 1)
   }
 
+  const isSearching = request.query !== ''
+  const searchState: CatalogState =
+    result?.requestId === request.id ? result.state : { status: 'loading' }
+  const state = isSearching ? searchState : catalog
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 py-6 md:px-6 md:py-10">
-      <header className="mb-6 md:mb-8">
+      <header className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-center md:justify-between md:gap-6">
         <h1 className="text-2xl font-bold md:text-4xl">Каталог серіалів</h1>
+        <SearchField value={searchText} onChange={handleSearchChange} />
       </header>
 
       <main className="flex flex-1 flex-col">
@@ -46,7 +115,7 @@ function App() {
             className="flex flex-1 flex-col items-center justify-center gap-3 text-zinc-400"
           >
             <LoaderCircle aria-hidden="true" className="size-10 animate-spin" />
-            <p>Завантажуємо серіали…</p>
+            <p>{isSearching ? 'Шукаємо серіали…' : 'Завантажуємо серіали…'}</p>
           </div>
         )}
 
@@ -54,7 +123,11 @@ function App() {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <div role="alert" className="flex flex-col items-center gap-3">
               <CircleAlert aria-hidden="true" className="size-10 text-red-400" />
-              <p className="text-lg font-medium">Не вдалося завантажити серіали</p>
+              <p className="text-lg font-medium">
+                {isSearching
+                  ? 'Не вдалося виконати пошук'
+                  : 'Не вдалося завантажити серіали'}
+              </p>
             </div>
             <button
               type="button"
