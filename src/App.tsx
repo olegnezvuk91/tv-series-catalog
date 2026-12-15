@@ -16,7 +16,6 @@ interface SearchRequest {
   /** Unique for each query change and retry, because a query can repeat. */
   id: number
   query: string
-  cache: RequestCache
 }
 
 interface SearchResult {
@@ -26,15 +25,15 @@ interface SearchResult {
 
 const SEARCH_DEBOUNCE_MS = 300
 
+// Queries whose last request failed. The key is the exact text that goes to
+// the API, so it matches one URL and one browser cache entry.
+const failedQueries = new Set<string>()
+
 function App() {
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [searchText, setSearchText] = useState('')
-  const [request, setRequest] = useState<SearchRequest>({
-    id: 0,
-    query: '',
-    cache: 'default',
-  })
+  const [request, setRequest] = useState<SearchRequest>({ id: 0, query: '' })
   const [result, setResult] = useState<SearchResult | null>(null)
   const [selectedShow, setSelectedShow] = useState<Show | null>(null)
 
@@ -54,16 +53,22 @@ function App() {
   }, [attempt])
 
   useEffect(() => {
-    const { id, query, cache } = request
+    const { id, query } = request
     if (query === '') return
 
     const controller = new AbortController()
 
     function finish(state: CatalogState) {
-      if (!controller.signal.aborted) setResult({ requestId: id, state })
+      if (controller.signal.aborted) return
+      if (state.status === 'error') failedQueries.add(query)
+      else failedQueries.delete(query)
+      setResult({ requestId: id, state })
     }
 
     const timer = setTimeout(() => {
+      // After an error, a retry or the same text typed again must not read the
+      // same bad response from the browser cache.
+      const cache = failedQueries.has(query) ? 'reload' : 'default'
       searchShows(query, controller.signal, cache)
         .then((shows) => finish({ status: 'success', shows }))
         .catch(() => finish({ status: 'error' }))
@@ -81,17 +86,13 @@ function App() {
     setRequest((current) =>
       current.query === query
         ? current
-        : { id: current.id + 1, query, cache: 'default' },
+        : { id: current.id + 1, query },
     )
   }
 
   function handleRetry() {
     if (isSearching) {
-      setRequest((current) => ({
-        ...current,
-        id: current.id + 1,
-        cache: 'reload',
-      }))
+      setRequest((current) => ({ ...current, id: current.id + 1 }))
       return
     }
 
