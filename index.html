@@ -8,6 +8,35 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Каталог серіалів</title>
+    <!-- Both blocks run before the first paint, so the wrong theme never shows. -->
+    <style>
+      /* The same colors as zinc-50 and zinc-950 on body in src/index.css. */
+      html {
+        color-scheme: light;
+        background-color: #fafafa;
+      }
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        background-color: #09090b;
+      }
+    </style>
+    <script>
+      // Repeats the key and the rule from src/hooks/useTheme.ts. Keep in sync.
+      ;(function () {
+        var theme = null
+        try {
+          theme = localStorage.getItem('theme')
+        } catch {
+          // The storage is not available: use the system theme.
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

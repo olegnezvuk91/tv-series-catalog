@@ -1,11 +1,10 @@
 @import 'tailwindcss';
 
-@layer base {
-  :root {
-    color-scheme: dark;
-  }
+/* index.html sets data-theme before the first paint. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+@layer base {
   body {
-    @apply bg-zinc-950 text-zinc-100;
+    @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
   }
 }

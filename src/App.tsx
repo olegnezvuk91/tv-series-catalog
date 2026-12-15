@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { fetchShows, searchShows } from './api/shows.ts'
 import { SearchField } from './components/SearchField.tsx'
 import { ShowCard } from './components/ShowCard.tsx'
+import { ThemeToggle } from './components/ThemeToggle.tsx'
 import type { Show } from './types/show.ts'
 
 type CatalogState =
@@ -104,15 +105,20 @@ function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 py-6 md:px-6 md:py-10">
       <header className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-center md:justify-between md:gap-6">
-        <h1 className="text-2xl font-bold md:text-4xl">Каталог серіалів</h1>
-        <SearchField value={searchText} onChange={handleSearchChange} />
+        <h1 className="text-2xl font-bold md:shrink-0 md:text-4xl">
+          Каталог серіалів
+        </h1>
+        <div className="flex w-full items-center gap-3 md:max-w-md">
+          <SearchField value={searchText} onChange={handleSearchChange} />
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="flex flex-1 flex-col">
         {state.status === 'loading' && (
           <div
             role="status"
-            className="flex flex-1 flex-col items-center justify-center gap-3 text-zinc-400"
+            className="flex flex-1 flex-col items-center justify-center gap-3 text-zinc-600 dark:text-zinc-400"
           >
             <LoaderCircle aria-hidden="true" className="size-10 animate-spin" />
             <p>{isSearching ? 'Шукаємо серіали…' : 'Завантажуємо серіали…'}</p>
@@ -122,7 +128,10 @@ function App() {
         {state.status === 'error' && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <div role="alert" className="flex flex-col items-center gap-3">
-              <CircleAlert aria-hidden="true" className="size-10 text-red-400" />
+              <CircleAlert
+                aria-hidden="true"
+                className="size-10 text-red-600 dark:text-red-400"
+              />
               <p className="text-lg font-medium">
                 {isSearching
                   ? 'Не вдалося виконати пошук'
@@ -132,7 +141,7 @@ function App() {
             <button
               type="button"
               onClick={handleRetry}
-              className="cursor-pointer rounded-lg bg-zinc-100 px-4 py-2 font-medium text-zinc-900 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+              className="cursor-pointer rounded-lg bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:focus-visible:outline-amber-400"
             >
               Спробувати ще раз
             </button>
@@ -142,7 +151,7 @@ function App() {
         {state.status === 'success' && state.shows.length === 0 && (
           <p
             role="status"
-            className="flex flex-1 items-center justify-center text-center text-zinc-400"
+            className="flex flex-1 items-center justify-center text-center text-zinc-600 dark:text-zinc-400"
           >
             Серіалів не знайдено
           </p>
@@ -159,11 +168,11 @@ function App() {
         )}
       </main>
 
-      <footer className="mt-8 text-sm text-zinc-400">
+      <footer className="mt-8 text-sm text-zinc-600 dark:text-zinc-400">
         Дані:{' '}
         <a
           href="https://www.tvmaze.com"
-          className="underline underline-offset-4 hover:text-zinc-100"
+          className="underline underline-offset-4 hover:text-zinc-900 dark:hover:text-zinc-100"
         >
           TVmaze
         </a>{' '}
