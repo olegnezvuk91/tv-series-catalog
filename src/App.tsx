@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { fetchShows, searchShows } from './api/shows.ts'
 import { SearchField } from './components/SearchField.tsx'
 import { ShowCard } from './components/ShowCard.tsx'
+import { ShowDetailsModal } from './components/ShowDetailsModal.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
 import type { Show } from './types/show.ts'
 
@@ -35,6 +36,7 @@ function App() {
     cache: 'default',
   })
   const [result, setResult] = useState<SearchResult | null>(null)
+  const [selectedShow, setSelectedShow] = useState<Show | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -161,7 +163,7 @@ function App() {
           <ul className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5 xl:grid-cols-5 xl:gap-6">
             {state.shows.map((show) => (
               <li key={show.id}>
-                <ShowCard show={show} />
+                <ShowCard show={show} onOpen={setSelectedShow} />
               </li>
             ))}
           </ul>
@@ -178,6 +180,14 @@ function App() {
         </a>{' '}
         (CC BY-SA)
       </footer>
+
+      {selectedShow && (
+        <ShowDetailsModal
+          key={selectedShow.id}
+          show={selectedShow}
+          onClose={() => setSelectedShow(null)}
+        />
+      )}
     </div>
   )
 }

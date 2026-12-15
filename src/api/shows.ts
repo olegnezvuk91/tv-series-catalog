@@ -1,9 +1,11 @@
-import type { Show } from '../types/show.ts'
+import type { Show, ShowDetails } from '../types/show.ts'
+import { summaryToParagraphs } from './summary.ts'
 
 const SHOWS_URL = 'https://api.tvmaze.com/shows?page=0'
 // The API has no page size parameter, so the list is cut on the client.
 const SHOWS_LIMIT = 20
 const SEARCH_URL = 'https://api.tvmaze.com/search/shows'
+const DETAILS_URL = 'https://api.tvmaze.com/shows'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -52,18 +54,26 @@ function countInvalidFields(raw: Record<string, unknown>, show: Show): number {
     .length
 }
 
-async function fetchArray(
+async function fetchJson(
   url: string,
   signal: AbortSignal,
   cache: RequestCache,
-): Promise<unknown[]> {
+): Promise<unknown> {
   const response = await fetch(url, { signal, cache })
 
   if (!response.ok) {
     throw new Error(`TVmaze request failed with status ${response.status}`)
   }
 
-  const data: unknown = await response.json()
+  return response.json()
+}
+
+async function fetchArray(
+  url: string,
+  signal: AbortSignal,
+  cache: RequestCache,
+): Promise<unknown[]> {
+  const data = await fetchJson(url, signal, cache)
   if (!Array.isArray(data)) {
     throw new Error('TVmaze response is not an array')
   }
@@ -113,4 +123,82 @@ export async function searchShows(
   const data = await fetchArray(url, signal, cache)
   // Search results wrap each show: { score, show }.
   return parseShows(data.map((item) => (isRecord(item) ? item.show : item)))
+}
+
+function toMinutes(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null
+}
+
+/** Accepts only tvmaze.com links, so "javascript:" and other sites are out. */
+function toTvmazeUrl(value: unknown): string | null {
+  const text = toText(value)
+  if (!text) return null
+
+  try {
+    const { protocol, hostname, href } = new URL(text)
+    const isWeb = protocol === 'https:' || protocol === 'http:'
+    const isTvmaze =
+      hostname === 'tvmaze.com' || hostname.endsWith('.tvmaze.com')
+    return isWeb && isTvmaze ? href : null
+  } catch {
+    // Not a valid URL. URL.canParse is missing in some supported browsers.
+    return null
+  }
+}
+
+function parseShowDetails(raw: unknown, id: number): ShowDetails {
+  const show = parseShow(raw)
+  if (!show || !isRecord(raw) || show.id !== id) {
+    throw new Error('TVmaze response is not the requested show')
+  }
+
+  const { image, genres, summary } = raw
+  const rawGenres: unknown[] = Array.isArray(genres) ? genres : []
+  const summaryText = toText(summary)
+  const original = isRecord(image) ? toText(image.original) : null
+
+  const details: ShowDetails = {
+    ...show,
+    image: { medium: show.image?.medium ?? null, original },
+    genres: rawGenres.map(toText).filter((genre) => genre !== null),
+    status: toText(raw.status),
+    language: toText(raw.language),
+    runtime: toMinutes(raw.runtime),
+    averageRuntime: toMinutes(raw.averageRuntime),
+    summary: summaryText ? summaryToParagraphs(summaryText) : [],
+    url: toTvmazeUrl(raw.url),
+  }
+
+  const fields = [
+    [isRecord(image) ? image.original : null, original],
+    [genres, Array.isArray(genres) ? genres : null],
+    [raw.status, details.status],
+    [raw.language, details.language],
+    [raw.runtime, details.runtime],
+    [raw.averageRuntime, details.averageRuntime],
+    [summary, summaryText],
+    [raw.url, details.url],
+  ]
+  const invalidFields =
+    countInvalidFields(raw, show) +
+    fields.filter(([before, after]) => before != null && after == null).length +
+    (rawGenres.length - details.genres.length)
+  if (invalidFields > 0) {
+    console.warn(
+      `TVmaze show ${id} has invalid data: ${invalidFields} invalid fields`,
+    )
+  }
+
+  return details
+}
+
+export async function fetchShowDetails(
+  id: number,
+  signal: AbortSignal,
+  cache: RequestCache = 'default',
+): Promise<ShowDetails> {
+  const data = await fetchJson(`${DETAILS_URL}/${id}`, signal, cache)
+  return parseShowDetails(data, id)
 }

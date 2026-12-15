@@ -1,0 +1,116 @@
+const GENRES = new Map([
+  ['Action', 'Бойовик'],
+  ['Adult', 'Для дорослих'],
+  ['Adventure', 'Пригоди'],
+  ['Anime', 'Аніме'],
+  ['Children', 'Дитячий'],
+  ['Comedy', 'Комедія'],
+  ['Crime', 'Кримінал'],
+  ['DIY', 'Зроби сам'],
+  ['Drama', 'Драма'],
+  ['Espionage', 'Шпигунський'],
+  ['Family', 'Сімейний'],
+  ['Fantasy', 'Фентезі'],
+  ['Food', 'Кулінарія'],
+  ['History', 'Історичний'],
+  ['Horror', 'Жахи'],
+  ['Legal', 'Юридичний'],
+  ['Medical', 'Медичний'],
+  ['Music', 'Музика'],
+  ['Mystery', 'Детектив'],
+  ['Nature', 'Природа'],
+  ['Romance', 'Романтика'],
+  ['Science-Fiction', 'Наукова фантастика'],
+  ['Sports', 'Спорт'],
+  ['Supernatural', 'Надприродне'],
+  ['Thriller', 'Трилер'],
+  ['Travel', 'Подорожі'],
+  ['War', 'Воєнний'],
+  ['Western', 'Вестерн'],
+])
+
+const STATUSES = new Map([
+  ['Ended', 'Завершено'],
+  ['In Development', 'У розробці'],
+  ['Running', 'Триває'],
+  ['To Be Determined', 'Ще не визначено'],
+])
+
+const LANGUAGES = new Map([
+  ['Afrikaans', 'Африкаанс'],
+  ['Albanian', 'Албанська'],
+  ['Arabic', 'Арабська'],
+  ['Armenian', 'Вірменська'],
+  ['Azerbaijani', 'Азербайджанська'],
+  ['Basque', 'Баскська'],
+  ['Belarusian', 'Білоруська'],
+  ['Bengali', 'Бенгальська'],
+  ['Bosnian', 'Боснійська'],
+  ['Bulgarian', 'Болгарська'],
+  ['Catalan', 'Каталонська'],
+  ['Chinese', 'Китайська'],
+  ['Croatian', 'Хорватська'],
+  ['Czech', 'Чеська'],
+  ['Danish', 'Данська'],
+  ['Dutch', 'Нідерландська'],
+  ['English', 'Англійська'],
+  ['Estonian', 'Естонська'],
+  ['Finnish', 'Фінська'],
+  ['French', 'Французька'],
+  ['Galician', 'Галісійська'],
+  ['Georgian', 'Грузинська'],
+  ['German', 'Німецька'],
+  ['Greek', 'Грецька'],
+  ['Hebrew', 'Іврит'],
+  ['Hindi', 'Гінді'],
+  ['Hungarian', 'Угорська'],
+  ['Icelandic', 'Ісландська'],
+  ['Indonesian', 'Індонезійська'],
+  ['Irish', 'Ірландська'],
+  ['Italian', 'Італійська'],
+  ['Japanese', 'Японська'],
+  ['Javanese', 'Яванська'],
+  ['Kazakh', 'Казахська'],
+  ['Korean', 'Корейська'],
+  ['Latvian', 'Латвійська'],
+  ['Lithuanian', 'Литовська'],
+  ['Malay', 'Малайська'],
+  ['Malayalam', 'Малаялам'],
+  ['Norwegian', 'Норвезька'],
+  ['Pashto', 'Пушту'],
+  ['Persian', 'Перська'],
+  ['Polish', 'Польська'],
+  ['Portuguese', 'Португальська'],
+  ['Romanian', 'Румунська'],
+  ['Russian', 'Російська'],
+  ['Scottish Gaelic', 'Шотландська гельська'],
+  ['Serbian', 'Сербська'],
+  ['Slovak', 'Словацька'],
+  ['Slovenian', 'Словенська'],
+  ['Spanish', 'Іспанська'],
+  ['Swedish', 'Шведська'],
+  ['Tagalog', 'Тагальська'],
+  ['Tamil', 'Тамільська'],
+  ['Telugu', 'Телугу'],
+  ['Thai', 'Тайська'],
+  ['Turkish', 'Турецька'],
+  ['Ukrainian', 'Українська'],
+  ['Urdu', 'Урду'],
+  ['Uzbek', 'Узбецька'],
+  ['Vietnamese', "В'єтнамська"],
+  ['Welsh', 'Валлійська'],
+])
+
+// A value that is not in the list is shown as the API returns it.
+
+export function genreLabel(genre: string): string {
+  return GENRES.get(genre) ?? genre
+}
+
+export function statusLabel(status: string): string {
+  return STATUSES.get(status) ?? status
+}
+
+export function languageLabel(language: string): string {
+  return LANGUAGES.get(language) ?? language
+}
